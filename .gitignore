@@ -38,3 +38,6 @@
 /emacs.d/url
 
 /.local
+
+# gnome-shell extensions install files
+gschemas.compiled
