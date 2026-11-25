@@ -1,0 +1,8 @@
+{
+  "name": "Raise Apps",
+  "description": "Raise or minimize applications using keyboard shortcuts",
+  "uuid": "raise-apps@dotfiles.repo",
+  "version": 1,
+  "shell-version": ["46", "47", "48"],
+  "settings-schema": "org.gnome.shell.extensions.raise-apps"
+}
