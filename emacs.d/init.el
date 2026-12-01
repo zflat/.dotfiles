@@ -390,8 +390,8 @@
 ;; Possibly more permanent than this?
 ;; https://github.com/syl20bnr/spacemacs/issues/10969#issuecomment-409929968
 
-(straight-use-package 'ripgrep)
-(require 'ripgrep)
+(straight-use-package 'rg)
+(require 'rg)
 
 ;; (add-to-list 'ripgrep-arguments "-M 120")
 ;; (defun my-projectile-ripgrep (regexp)
