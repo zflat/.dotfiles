@@ -77,6 +77,11 @@ STOW_USER_TARGETS += git
 $(lastword $(STOW_USER_TARGETS)): | ${HOME}/.config
 	$(call run-user-stow, $@)
 
+STOW_USER_TARGETS += gnome-shell
+$(lastword $(STOW_USER_TARGETS)): | ${HOME}/.local/share
+	mkdir -p ${HOME}/.local/share/gnome-shell/extensions # prevents 1 level of tree folding
+	$(call run-user-stow, $@)
+
 STOW_USER_TARGETS += gnupg
 $(lastword $(STOW_USER_TARGETS)):
 	mkdir -p ${HOME}/.$@ # prevents 1 level of tree folding
