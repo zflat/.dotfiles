@@ -54,7 +54,7 @@ import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 export default class RaiseAppsExtension extends Extension {
 
   enable() {
-    this._settings = this.getSettings();
+    this._settings = this.getSettings('org.gnome.shell.extensions.raise-apps');
     this._addBinding(
       'raise-browser',
       false,
@@ -129,6 +129,10 @@ export default class RaiseAppsExtension extends Extension {
     const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
     const matches = windows.filter(win => this._matchingWindow(win, classNames));
     if (matches.length === 0) {
+      windows.forEach(win => {
+        const wmClass = win.get_wm_class();
+        console.warn(wmClass);
+      });
       return;
     }
 
@@ -159,7 +163,7 @@ export default class RaiseAppsExtension extends Extension {
         const workspace = global.workspace_manager .get_active_workspace();
         target.change_workspace(workspace);
       } catch (e) {
-        logError(e);
+        console.error(e);
       }
     }
 
