@@ -15,31 +15,19 @@ export default class RaiseAppsPreferences
         const behavior = new Adw.PreferencesGroup({title: 'Behavior'});
         page.add(behavior);
 
-        const moveSwitch = new Adw.SwitchRow({title: 'Move window to active workspace'});
-        settings.bind('move-to-active-workspace', moveSwitch, 'active', 0);
-        behavior.add(moveSwitch);
+        const enableOther = new Adw.SwitchRow({title: 'Enable keybinding for other application (user specified)'});
+        settings.bind('enable-other', enableOther, 'active', 0);
+        behavior.add(enableOther);
 
         const apps = new Adw.PreferencesGroup({title: 'Application Matching'});
         page.add(apps);
 
-        this._addClassEditor(
-            apps,
-            settings,
-            'Browser Classes',
-            'browser-classes'
-        );
-        this._addClassEditor(
-            apps,
-            settings,
-            'Emacs Classes',
-            'emacs-classes'
-        );
-        this._addClassEditor(
-            apps,
-            settings,
-            'Terminal Classes',
-            'terminal-classes'
-        );
+        this._addClassEditor(apps, settings, 'Browser Classes', 'browser-classes');
+        this._addClassEditor(apps, settings, 'Chat Classes', 'chat-classes');
+        this._addClassEditor(apps, settings, 'Editor Classes', 'editor-classes');
+        this._addClassEditor(apps, settings, 'IDE Classes', 'ide-classes');
+        this._addClassEditor(apps, settings, 'Terminal Classes', 'terminal-classes');
+        this._addClassEditor(apps, settings, 'Other Classes', 'other-classes');
     }
 
     _addClassEditor(

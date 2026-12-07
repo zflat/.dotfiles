@@ -5,97 +5,72 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 /**
- * Script that will install a keyboard shortcut to raise the corresponding open application
+ * # Raise-Apps
+ * Script that will install a keyboard shortcut to raise the
+ * corresponding open application. This is an alternative to using
+ * wmctrl
  *
- * This is an alternative to using wmctrl
+ * ## Installation from source
+ * - Copy or symlink parent directory to "$HOME/.local/share/gnome-shell/extensions"
+ * - Log out and log back in
+ * - Compile the schema
+ *   ```
+ *   glib-compile-schemas ~/.local/share/gnome-shell/extensions/raise-apps@dotfiles.repo/schemas
+ *   ```
+ * - Verify
+ *   ```
+ *   gnome-extensions info raise-apps@dotfiles.repo
+ *   ```
+ * - Enable
+ *   ```
+ *   gnome-extensions enable raise-apps@dotfiles.repo
+ *   ```
  *
- * Installation from source
+ * ## Development workflow
  *
- * See: `gnome-shell-extension-tool`
- *
- * Compile the schema
- * ```
- * glib-compile-schemas ~/.local/share/gnome-shell/extensions/raise-apps@dotfiles.repo/schemas
- * ```
- *
- * Verify
- * ```
- * gnome-extensions info raise-apps@dotfiles.repo
- * ```
- *
- * Enable
- * ```
- * gnome-extensions enable raise-apps@dotfiles.repo
- * ```
- *
- * Discover WM_CLASS Values
- * To determine the correct identifiers for applications, run `xprop WM_CLASS` and click on the window.
- *
- *
- * # Development workflow
- *
- * View journalctl logs:
- * ```
- * journalctl --user -f -o cat /usr/bin/gnome-shell
- * # sudo journalctl /usr/bin/gnome-shell
- * ```
- *
- * Reload the extension after making changes
- * https://gjs.guide/extensions/development/debugging.html
- * ```
- * glib-compile-schemas ~/.local/share/gnome-shell/extensions/raise-apps@dotfiles.repo/schemas &&
- * gnome-extensions reset raise-apps@dotfiles.repo
- * ```
- * Run a nested GNOME Shell for testing
- * ```
- * dbus-run-session -- gnome-shell --nested --wayland
- * ```
+ * - View journalctl logs
+ *   ```
+ *   journalctl --user -f -o cat /usr/bin/gnome-shell
+ *   ```
+ *   - Also view `sudo journalctl /usr/bin/gnome-shell`
+ * - Reload the extension after making changes
+ *   ```
+ *   glib-compile-schemas ~/.local/share/gnome-shell/extensions/raise-apps@dotfiles.repo/schemas && gnome-extensions reset raise-apps@dotfiles.repo
+ *   ```
+ *   - https://gjs.guide/extensions/development/debugging.html
+ * - Run a nested GNOME Shell for testing
+ *   ```
+ *   dbus-run-session -- gnome-shell --nested --wayland
+ *   ```
  */
 export default class RaiseAppsExtension extends Extension {
 
   enable() {
     this._settings = this.getSettings('org.gnome.shell.extensions.raise-apps');
-    this._addBinding(
-      'raise-browser',
-      false,
-      'browser-classes'
-    );
-    this._addBinding(
-      'raise-emacs',
-      false,
-      'emacs-classes'
-    );
-    this._addBinding(
-      'raise-emacs-here',
-      true,
-      'emacs-classes'
-    );
-    this._addBinding(
-      'raise-terminal',
-      false,
-      'terminal-classes'
-    );
-    this._addBinding(
-      'raise-terminal-here',
-      true,
-      'terminal-classes'
-    );
+    this._addBinding('raise-browser', 'browser-classes');
+    this._addBinding('raise-chat', 'chat-classes');
+    this._addBinding('raise-editor', 'editor-classes');
+    this._addBinding('raise-ide', 'ide-classes');
+    this._addBinding('raise-terminal', 'terminal-classes');
+    // if(this._settings.get_b('enable-other') && this._settings.get_strv('other-classes').length > 0) {
+    //   this._addBinding('raise-other', 'other-classes');
+    // }
   }
 
   disable() {
     [
       'raise-browser',
-      'raise-emacs',
-      'raise-emacs-here',
+      'raise-editor',
+      'raise-chat',
+      'raise-ide',
       'raise-terminal',
-      'raise-terminal-here'
     ].forEach(binding => {
       Main.wm.removeKeybinding(binding);
     });
     this._settings = null;
   }
 
-  _addBinding(name, moveToWorkspace, classesKey) {
+  _addBinding(name, classesKey) {
     // addKeybinding signature
     // https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/windowManager.js?ref_type=heads#L1106
     // https://github.com/gjsify/gnome-shell/blob/6047f4e70c47d630814ea9b25ce040893a6b8797/packages/gnome-shell/src/ui/windowManager.d.ts#L59
@@ -106,8 +81,7 @@ export default class RaiseAppsExtension extends Extension {
       Shell.ActionMode.NORMAL, // Use `g-ir-inspect Shell` to view API defined at https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/src/shell-action-modes.h?ref_type=heads
       () => {
         this._raiseApplication(
-          this._settings.get_strv(classesKey),
-          moveToWorkspace
+          this._settings.get_strv(classesKey)
         );
       }
     );
@@ -124,15 +98,13 @@ export default class RaiseAppsExtension extends Extension {
     );
   }
 
-  _raiseApplication(classNames, moveToWorkspace) {
+  _raiseApplication(classNames) {
     // Get window in most recently used order and find the most recent match
     const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
     const matches = windows.filter(win => this._matchingWindow(win, classNames));
     if (matches.length === 0) {
-      windows.forEach(win => {
-        const wmClass = win.get_wm_class();
-        console.warn(wmClass);
-      });
+      const winClassNames = windows.map((win) => win.get_wm_class());
+      console.warn(`Raise-Apps classNames [${classNames.join(",")}] did not match found windows [${winClassNames.join(",")}].`);
       return;
     }
 
@@ -142,15 +114,13 @@ export default class RaiseAppsExtension extends Extension {
     // If currently focused window is one of the matching windows,
     // activate the next most recently used window.
     if (focusedWindow && this._matchingWindow(focusedWindow, classNames)) {
-      if (!moveToWorkspace) {
-        if (matches.length === 1) {
-          focusedWindow.minimize();
-          return;
-        }
-        const currentIndex = matches.indexOf(focusedWindow);
-        if (currentIndex >= 0) {
-          target = matches[(currentIndex + 1) % matches.length];
-        }
+      if (matches.length === 1) {
+        focusedWindow.minimize();
+        return;
+      }
+      const currentIndex = matches.indexOf(focusedWindow);
+      if (currentIndex >= 0) {
+        target = matches[(currentIndex + 1) % matches.length];
       }
     }
 
@@ -158,16 +128,11 @@ export default class RaiseAppsExtension extends Extension {
       target.unminimize();
     }
 
-    if (moveToWorkspace) {
-      try {
-        const workspace = global.workspace_manager .get_active_workspace();
-        target.change_workspace(workspace);
-      } catch (e) {
-        console.error(e);
-      }
+    try {
+      // See https://github.com/gjsify/gnome-shell/blob/6047f4e70c47d630814ea9b25ce040893a6b8797/packages/gnome-shell/src/ui/main.d.ts#L191
+      Main.activateWindow(target, global.get_current_time());
+    } catch (e) {
+      console.error(e);
     }
-
-    // See https://github.com/gjsify/gnome-shell/blob/6047f4e70c47d630814ea9b25ce040893a6b8797/packages/gnome-shell/src/ui/main.d.ts#L191
-    Main.activateWindow(target, global.get_current_time());
   }
 }
