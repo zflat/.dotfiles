@@ -52,9 +52,9 @@ export default class RaiseAppsExtension extends Extension {
     this._addBinding('raise-editor', 'editor-classes');
     this._addBinding('raise-ide', 'ide-classes');
     this._addBinding('raise-terminal', 'terminal-classes');
-    // if(this._settings.get_b('enable-other') && this._settings.get_strv('other-classes').length > 0) {
-    //   this._addBinding('raise-other', 'other-classes');
-    // }
+    if(this._haveOther()) {
+      this._addBinding('raise-other', 'other-classes');
+    }
   }
 
   disable() {
@@ -67,7 +67,14 @@ export default class RaiseAppsExtension extends Extension {
     ].forEach(binding => {
       Main.wm.removeKeybinding(binding);
     });
+    if(this._haveOther()) {
+      Main.wm.removeKeybinding('raise-other');
+    }
     this._settings = null;
+  }
+
+  _haveOther() {
+    return this._settings.get_b('enable-other') && this._settings.get_strv('other-classes').length > 0;
   }
 
   _addBinding(name, classesKey) {
