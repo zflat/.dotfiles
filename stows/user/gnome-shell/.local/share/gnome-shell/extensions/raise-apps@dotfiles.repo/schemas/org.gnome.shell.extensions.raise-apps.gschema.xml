@@ -4,38 +4,54 @@
     <key name="raise-browser" type="as">
       <default>['&lt;Ctrl&gt;&lt;Alt&gt;b']</default>
     </key>
-    <key name="raise-emacs" type="as">
+    <key name="raise-chat" type="as">
+      <default>['&lt;Ctrl&gt;&lt;Alt&gt;y']</default>
+    </key>
+    <key name="raise-editor" type="as">
       <default>['&lt;Ctrl&gt;&lt;Alt&gt;k']</default>
     </key>
-    <key name="raise-emacs-here" type="as">
-      <default>['&lt;Ctrl&gt;&lt;Alt&gt;&lt;Shift&gt;k']</default>
+    <key name="raise-ide" type="as">
+      <default>['&lt;Ctrl&gt;&lt;Alt&gt;i']</default>
     </key>
     <key name="raise-terminal" type="as">
-      <default>['&lt;Ctrl&gt;&lt;Alt&gt;o']</default>
+      <default>['&lt;Ctrl&gt;&lt;Alt&gt;j']</default>
     </key>
-    <key name="raise-terminal-here" type="as">
-      <default>['&lt;Ctrl&gt;&lt;Alt&gt;&lt;Shift&gt;o']</default>
+    <key name="raise-other" type="as">
+      <default>['&lt;Ctrl&gt;&lt;Alt&gt;o']</default>
     </key>
     <key name="browser-classes" type="as">
       <default>
         ['firefox']
       </default>
     </key>
-    <key name="emacs-classes" type="as">
+    <key name="chat-classes" type="as">
+      <default>
+        ['teams']
+      </default>
+    </key>
+    <key name="editor-classes" type="as">
       <default>
         ['emacs']
+      </default>
+    </key>
+    <key name="ide-classes" type="as">
+      <default>
+        ['vscode']
       </default>
     </key>
     <key name="terminal-classes" type="as">
       <default>
         ['org.gnome.Console',
          'gnome-terminal',
-         'kitty',
-         'Alacritty',
           'terminator']
       </default>
     </key>
-    <key name="move-to-active-workspace" type="b">
+    <key name="other-classes" type="as">
+      <default>
+        []
+      </default>
+    </key>
+    <key name="enable-other" type="b">
       <default>false</default>
     </key>
   </schema>
