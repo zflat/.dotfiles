@@ -583,6 +583,12 @@
 ; (setq lsp-file-watch-threshold 3000)
 (setq lsp-enable-file-watchers nil)
 
+
+;; lsp setup for xml using lemminx
+;; - Download and install to PATH from the redhat vscode-xml releases
+;;   - https://github.com/redhat-developer/vscode-xml/releases/download/0.31.0/lemminx-linux-x86_64.zip
+;; (setopt lsp-xml-bin-file (concat (getenv "HOME") "/.local/bin/lemminx"))
+
 ; Enable lsp-mode for c++ only if the lang server is installed
 (if (locate-file "ccls" exec-path)
     (add-hook 'c++-mode-hook #'lsp-deferred))
