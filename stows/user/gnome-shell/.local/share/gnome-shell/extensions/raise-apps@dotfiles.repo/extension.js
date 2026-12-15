@@ -74,7 +74,7 @@ export default class RaiseAppsExtension extends Extension {
   }
 
   _haveOther() {
-    return this._settings.get_b('enable-other') && this._settings.get_strv('other-classes').length > 0;
+    return this._settings.get_boolean('enable-other') && this._settings.get_strv('other-classes').length > 0;
   }
 
   _addBinding(name, classesKey) {
@@ -105,8 +105,27 @@ export default class RaiseAppsExtension extends Extension {
     );
   }
 
+
+  _isWindowVisible(window) {
+    const monitor = window.get_monitor();
+    if (monitor < 0 || monitor >= global.display.get_n_monitors()) {
+      return false;
+    }
+    const frame = window.get_frame_rect();
+    const ws = window.get_workspace();
+    const workArea = ws.get_work_area_for_monitor(monitor);
+    return !(
+      ((frame.x + frame.width) <= workArea.x) ||
+      (frame.x >= (workArea.x + workArea.width)) ||
+      ((frame.y + frame.height) <= workArea.y) ||
+      (frame.y >= (workArea.y + workArea.height))
+    );
+  }
+
+
   _raiseApplication(classNames) {
     // Get window in most recently used order and find the most recent match
+    // See Meta.Window GObject documentation https://gnome.pages.gitlab.gnome.org/mutter/meta/class.Window.html
     const windows = global.display.get_tab_list(Meta.TabList.NORMAL_ALL, null);
     const matches = windows.filter(win => this._matchingWindow(win, classNames));
     if (matches.length === 0) {
@@ -129,6 +148,21 @@ export default class RaiseAppsExtension extends Extension {
       if (currentIndex >= 0) {
         target = matches[(currentIndex + 1) % matches.length];
       }
+    }
+
+    // Ensure the target is on the active workspace
+    const activeWs = global.workspace_manager.get_active_workspace();
+    if (target.get_workspace() !== activeWs) {
+      target.change_workspace(activeWs);
+    }
+
+    // Ensure the target window is visible
+    //
+    // The current window may be outside of its monitor work area if a
+    // monitor hotplug event re-assigns the window to a different
+    // monitor
+    if (!this._isWindowVisible(target)) {
+      target.move_to_monitor(global.display.get_current_monitor());
     }
 
     if (target.minimized) {
