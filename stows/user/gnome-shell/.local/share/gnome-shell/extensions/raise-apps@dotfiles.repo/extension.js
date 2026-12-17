@@ -132,6 +132,7 @@ export default class RaiseAppsExtension extends Extension {
     }
 
     if (target.minimized) {
+      Main.wm.skipNextEffect(target.get_compositor_private());
       target.unminimize();
     }
 
