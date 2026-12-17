@@ -132,6 +132,11 @@ export default class RaiseAppsExtension extends Extension {
     }
 
     if (target.minimized) {
+      // Immediate change without animations
+      //
+      // May also disable all animations in Gnome:
+      //   `gsettings set org.gnome.desktop.interface enable-animations false`
+      Main.wm.skipNextEffect(target.get_compositor_private());
       target.unminimize();
     }
 
