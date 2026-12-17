@@ -105,15 +105,24 @@ export default class RaiseAppsExtension extends Extension {
     );
   }
 
+  _isWindowReachable(window) {
+    if (!window.located_on_workspace(global.workspace_manager.get_active_workspace())) {
+      // Not on the current workspace
+      return false;
+    }
+    return this._isWindowVisible(window);
+  }
 
-  _isWindowVisible(window) {
-    const monitor = window.get_monitor();
+  _isWindowVisible(window, monitor) {
+    if(monitor === undefined) {
+      monitor = window.get_monitor();
+    }
     if (monitor < 0 || monitor >= global.display.get_n_monitors()) {
       return false;
     }
+    const workspace = window.get_workspace();
+    const workArea = workspace.get_work_area_for_monitor(monitor);
     const frame = window.get_frame_rect();
-    const ws = window.get_workspace();
-    const workArea = ws.get_work_area_for_monitor(monitor);
     return !(
       ((frame.x + frame.width) <= workArea.x) ||
       (frame.x >= (workArea.x + workArea.width)) ||
@@ -122,6 +131,54 @@ export default class RaiseAppsExtension extends Extension {
     );
   }
 
+  _ensureWindowReachable(window, monitor, workspace) {
+    if(workspace === undefined) {
+      workspace = global.workspace_manager.get_active_workspace();
+    }
+
+    // Ensure the window is on the (active) workspace
+    if (!window.located_on_workspace(workspace)) {
+      window.change_workspace(workspace);
+    }
+
+    if(monitor === undefined) {
+      monitor = global.display.get_current_monitor();
+    }
+
+    // Ensure the window is on the (current) monitor
+    if(monitor !== window.get_monitor()) {
+      window.move_to_monitor(monitor);
+    }
+
+    if (window.fullscreen) {
+      return;
+    }
+
+    if (window.maximized_horizontally || window.maximized_vertically) {
+      return;
+    }
+
+    // Unminimize in case the application reports stale frame position
+    // while minimized
+    if (window.minimized) {
+      window.unminimize();
+    }
+
+    const workArea = workspace.get_work_area_for_monitor(monitor);
+    const frame = window.get_frame_rect();
+
+    const x = Math.max(
+      workArea.x,
+      workArea.x + Math.floor((workArea.width - frame.width) / 2)
+    );
+
+    const y = Math.max(
+      workArea.y,
+      workArea.y + Math.floor((workArea.height - frame.height) / 2)
+    );
+
+    window.move_frame(true, x, y);
+  }
 
   _raiseApplication(classNames) {
     // Get window in most recently used order and find the most recent match
@@ -150,19 +207,13 @@ export default class RaiseAppsExtension extends Extension {
       }
     }
 
-    // Ensure the target is on the active workspace
-    const activeWs = global.workspace_manager.get_active_workspace();
-    if (target.get_workspace() !== activeWs) {
-      target.change_workspace(activeWs);
-    }
-
     // Ensure the target window is visible
     //
     // The current window may be outside of its monitor work area if a
     // monitor hotplug event re-assigns the window to a different
     // monitor
-    if (!this._isWindowVisible(target)) {
-      target.move_to_monitor(global.display.get_current_monitor());
+    if (!this._isWindowReachable(target)) {
+      this.__ensureWindowReachable(target);
     }
 
     if (target.minimized) {
