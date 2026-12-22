@@ -74,7 +74,7 @@ export default class RaiseAppsExtension extends Extension {
   }
 
   _haveOther() {
-    return this._settings.get_b('enable-other') && this._settings.get_strv('other-classes').length > 0;
+    return this._settings.get_boolean('enable-other') && this._settings.get_strv('other-classes').length > 0;
   }
 
   _addBinding(name, classesKey) {
